@@ -1,4 +1,4 @@
-# COTA CEA$A — coleta automática
+# COTA $AFRA — coleta automática
 
 GitHub Actions (agendador) → Playwright baixa os boletins → Postgres (Neon/Supabase) →
 `docs/dados.json` → GitHub Pages serve o app.
