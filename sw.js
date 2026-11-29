@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cota-safra-v1';
+const CACHE_NAME = 'cota-safra-v2';
 
 // Arquivos do próprio app (mesma origem): falha em qualquer um cancela a instalação
 const LOCAL = [
@@ -45,8 +45,9 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Cotações: rede primeiro (sempre o dado mais novo); offline usa o último salvo
-  if (url.origin === self.location.origin && url.pathname.endsWith('/dados.json')) {
+  // Arquivos do próprio app (página, scripts, dados, ícones): rede primeiro,
+  // para qualquer atualização aparecer na hora; offline usa o último salvo
+  if (url.origin === self.location.origin) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
@@ -54,13 +55,15 @@ self.addEventListener('fetch', (event) => {
         if (resp.ok) cache.put(req, resp.clone());
         return resp;
       } catch {
-        return (await cache.match(req)) || Response.error();
+        return (await cache.match(req, { ignoreSearch: true })) ||
+               (req.mode === 'navigate' ? await cache.match('./index.html') : null) ||
+               Response.error();
       }
     })());
     return;
   }
 
-  // Demais arquivos: cache primeiro e atualização em segundo plano
+  // CDNs (Tailwind, ícones): cache primeiro e atualização em segundo plano
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const guardado = await cache.match(req, { ignoreSearch: true });
@@ -68,6 +71,6 @@ self.addEventListener('fetch', (event) => {
       if (resp && (resp.ok || resp.type === 'opaque')) cache.put(req, resp.clone());
       return resp;
     }).catch(() => null);
-    return guardado || (await rede) || (req.mode === 'navigate' ? cache.match('./index.html') : Response.error());
+    return guardado || (await rede) || Response.error();
   })());
 });
